@@ -1,0 +1,13 @@
+{
+  "name": "tentabs-sections-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Ten Tabs 'by section' feed builder — fetches public getSections, writes a small feed.json for Braze.",
+  "scripts": {
+    "build": "node build-feed.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

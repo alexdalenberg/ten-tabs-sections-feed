@@ -1,0 +1,47 @@
+name: Build Ten Tabs section feed
+
+# Runs daily and publishes dist -> GitHub Pages, so Braze can read feed.json at:
+#   https://<your-username>.github.io/<repo-name>/feed.json
+on:
+  schedule:
+    # 12:00 UTC daily. Cron is UTC — set this ~30-60 min BEFORE your send time.
+    - cron: '0 12 * * *'
+  workflow_dispatch: {}   # adds a manual "Run workflow" button
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build feed.json
+        run: |
+          mkdir -p public
+          FEED_OUT="$PWD/public/feed.json" node build-feed.mjs
+          echo "----- built feed.json -----"
+          head -c 400 public/feed.json
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
