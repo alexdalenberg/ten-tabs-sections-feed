@@ -18,8 +18,8 @@ const __dir = dirname(fileURLToPath(import.meta.url));
 const CONFIG = {
   surface: 'NEW_TAB_EN_US',
   sections: [
-    'Small Wins', 'Long Reads', 'Perspectives', 'By the Numbers',
-    'Photojournalism', 'Explained', 'Tech', 'Science', 'Food', 'Health',
+    'Long Reads', 'World Cup 2026', 'Perspectives', 'By the Numbers',
+    'Photojournalism', 'Explained', 'Tech', 'Small Wins', 'Food', 'Featured Videos',
   ],
   perSection: 1,
   excerptMax: 200,
