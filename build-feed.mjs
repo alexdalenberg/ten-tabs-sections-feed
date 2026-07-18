@@ -18,11 +18,19 @@ const __dir = dirname(fileURLToPath(import.meta.url));
 const CONFIG = {
   surface: 'NEW_TAB_EN_US',
   sections: [
-    'Long Reads', 'World Cup 2026', 'Perspectives', 'By the Numbers',
-    'Photojournalism', 'Explained', 'Tech', 'Small Wins', 'Food', 'Featured Videos',
+    'Small Wins', 'Long Reads', 'Perspectives', 'By the Numbers',
+    'Photojournalism', 'Explained', 'Tech', 'Science', 'Food', 'Health',
   ],
   perSection: 1,
   excerptMax: 200,
+  // Which sections to take stories from NEWEST-first instead of rank-1-first.
+  //   'custom' -> only Custom (MANUAL) sections reversed; ML stays on rank 1 (top pick)  [recommended]
+  //   'all'    -> every section reversed
+  //   'none'   -> every section on rank 1 (original behavior)
+  // Why: in Custom sections rank is chronological (rank 1 = oldest), so we reverse to
+  // surface the newest editorial pick. In ML sections rank 1 is the model's TOP pick,
+  // so reversing would surface the worst story — leave those alone.
+  reverse: 'custom',
   // Image resize — mirrors braze-content-proxy getResizedImageUrl, but outputs
   // JPEG at a size that also looks good stacked on mobile.
   img: { host: 'pocket-image-cache.com', w: 400, h: 300, filters: 'format(jpeg):quality(90):no_upscale():strip_exif()' },
@@ -41,6 +49,13 @@ query S($g: ID!) {
 
 const resize = (url) =>
   url ? `https://${CONFIG.img.host}/${CONFIG.img.w}x${CONFIG.img.h}/filters:${CONFIG.img.filters}/${encodeURIComponent(url)}` : '';
+
+// Should this section be read newest-first (highest rank first)?
+function isReversed(section) {
+  if (CONFIG.reverse === 'all') return true;
+  if (CONFIG.reverse === 'custom') return section.createSource === 'MANUAL';
+  return false; // 'none'
+}
 
 async function fetchSections() {
   const res = await fetch(CONFIG.endpoint, {
@@ -70,8 +85,9 @@ async function fetchSections() {
   for (const name of CONFIG.sections) {
     const s = byTitle.get(name.toLowerCase());
     if (!s) { console.warn(`  ! not live, skipping: ${name}`); continue; }
+    const reversed = isReversed(s);
     const stories = [...s.sectionItems]
-      .sort((a, b) => a.rank - b.rank)
+      .sort((a, b) => (reversed ? b.rank - a.rank : a.rank - b.rank))
       .map((si) => si.corpusItem)
       .filter((c) => c && c.url && !seen.has(c.url))
       .slice(0, CONFIG.perSection)
@@ -96,13 +112,14 @@ async function fetchSections() {
     generatedAt: new Date().toISOString(),
     surface: CONFIG.surface,
     perSection: CONFIG.perSection,
+    reverse: CONFIG.reverse,
     sections,
   };
   const out = JSON.stringify(feed, null, 2);
   writeFileSync(CONFIG.outFile, out);
 
-  console.log(`Built feed: ${sections.length} sections, ${sections.reduce((n, s) => n + s.stories.length, 0)} stories`);
-  sections.forEach((s) => console.log(`  • ${s.title} ${s.createSource === 'MANUAL' ? '(Custom)' : '(ML)'}`));
+  console.log(`Built feed: ${sections.length} sections, ${sections.reduce((n, s) => n + s.stories.length, 0)} stories (reverse=${CONFIG.reverse})`);
+  sections.forEach((s) => console.log(`  • ${s.title} ${s.createSource === 'MANUAL' ? '(Custom, newest)' : '(ML, rank 1)'} → ${s.stories[0].title.slice(0, 45)}`));
   console.log(`\nPayload size:  raw getSections = ${(rawBytes / 1024).toFixed(0)} KB  ->  trimmed feed = ${(out.length / 1024).toFixed(1)} KB`);
   console.log(`Wrote ${CONFIG.outFile}`);
 })().catch((e) => { console.error('FAILED:', e.message); process.exit(1); });
