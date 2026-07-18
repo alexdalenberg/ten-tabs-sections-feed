@@ -21,7 +21,7 @@ const CONFIG = {
   // How the lineup is chosen. Override at runtime with FEED_MODE=anchor-rotation.
   //   'fixed'           -> use the `sections` allowlist below, in order (current default)
   //   'anchor-rotation' -> pin `layout.anchor`, then rotate a roughly-even ML/Custom mix
-  mode: process.env.FEED_MODE || 'fixed',
+  mode: process.env.FEED_MODE || 'anchor-rotation',
 
   // Used when mode === 'fixed'
   sections: [
