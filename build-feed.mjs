@@ -31,6 +31,9 @@ const CONFIG = {
   // surface the newest editorial pick. In ML sections rank 1 is the model's TOP pick,
   // so reversing would surface the worst story — leave those alone.
   reverse: 'custom',
+  // Sections to NEVER include, even if listed in `sections` above or picked by a
+  // future rotation/pool/all-sections mode. Case-insensitive.
+  exclude: ['The Latest', 'Professional Soccer', 'NHL', 'NFL', 'NBA', 'MLB'],
   // Image resize — mirrors braze-content-proxy getResizedImageUrl, but outputs
   // JPEG at a size that also looks good stacked on mobile.
   img: { host: 'pocket-image-cache.com', w: 400, h: 300, filters: 'format(jpeg):quality(90):no_upscale():strip_exif()' },
@@ -81,8 +84,10 @@ async function fetchSections() {
   }
 
   const seen = new Set();
+  const excludeSet = new Set((CONFIG.exclude || []).map((x) => x.toLowerCase()));
   const sections = [];
   for (const name of CONFIG.sections) {
+    if (excludeSet.has(name.toLowerCase())) { console.warn(`  ! excluded, skipping: ${name}`); continue; }
     const s = byTitle.get(name.toLowerCase());
     if (!s) { console.warn(`  ! not live, skipping: ${name}`); continue; }
     const reversed = isReversed(s);
